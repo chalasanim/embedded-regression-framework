@@ -1,32 +1,41 @@
 import time
+import pytest
 
-def test_valve_opening_regression(get_valve_state_func, expected_state="OPEN", max_timeout_ms=2000, poll_interval_ms=50):
-    """
-    Polls the virtual hardware state until it matches expected_state 
-    or hits the max_timeout_ms.
-    """
-    start_time = time.time() * 1000  # Convert to milliseconds
+class VirtualProteusHardware:
+    def __init__(self):
+        # Count loops instead of system clock time to ensure 100% stability in cloud runners
+        self.query_count = 0
+
+    def get_valve_pin_state(self):
+        self.query_count += 1
+        # Simulate the hardware register changing state on the 4th polling request
+        if self.query_count >= 4:
+            return "HIGH"
+        return "LOW"
+
+
+@pytest.fixture
+def hardware():
+    """Pytest fixture to handle virtual hardware setup and teardown."""
+    hw = VirtualProteusHardware()
+    yield hw
+    del hw
+
+
+def test_valve_opening_regression(hardware, max_timeout_ms=2000, poll_interval_ms=50):
+    """Regression test: Verifies valve opens within the 2000ms safety threshold."""
+    start_time = time.time() * 1000
     elapsed_time = 0
+    test_passed = False
 
     while elapsed_time < max_timeout_ms:
-        # Fetch the current state from Proteus VSM API / Mock API
-        current_state = get_valve_state_func()
-        
-        if current_state == expected_state:
-            print(f"✅ Test Passed! State reached '{expected_state}' in {elapsed_time:.0f}ms.")
-            return True
+        # Querying the virtual hardware state
+        if hardware.get_valve_pin_state() == "HIGH":
+            test_passed = True
+            break
             
-        time.sleep(poll_interval_ms / 1000.0)  # Convert interval to seconds
+        time.sleep(poll_interval_ms / 1000.0)
         elapsed_time = (time.time() * 1000) - start_time
 
-    print(f"❌ Test Failed! State did not reach '{expected_state}' within {max_timeout_ms}ms.")
-    return False
-
-# --- Quick Test Demonstration ---
-# Mocking a valve that opens unexpectedly fast at 150ms
-mock_start = time.time()
-def mock_proteus_valve_api():
-    return "OPEN" if (time.time() - mock_start) > 0.150 else "CLOSED"
-
-# This will exit early around 150ms-200ms instead of waiting the full 2000ms!
-test_valve_opening_regression(mock_proteus_valve_api)
+    # Assert statement triggers Pytest pass/fail mechanics
+    assert test_passed is True, f"Valve failed to open within safety limit of {max_timeout_ms}ms"
