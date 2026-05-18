@@ -1,6 +1,6 @@
 import time
 
-def wait_for_hardware_state(get_valve_state_func, expected_state="OPEN", max_timeout_ms=2000, poll_interval_ms=50):
+def test_valve_opening_regression(get_valve_state_func, expected_state="OPEN", max_timeout_ms=2000, poll_interval_ms=50):
     """
     Polls the virtual hardware state until it matches expected_state 
     or hits the max_timeout_ms.
@@ -29,4 +29,4 @@ def mock_proteus_valve_api():
     return "OPEN" if (time.time() - mock_start) > 0.150 else "CLOSED"
 
 # This will exit early around 150ms-200ms instead of waiting the full 2000ms!
-wait_for_hardware_state(mock_proteus_valve_api)
+test_valve_opening_regression(mock_proteus_valve_api)
