@@ -1,0 +1,25 @@
+name: Embedded Regression Test Suite
+
+on: [push, pull_request]
+
+jobs:
+  test-automation:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code Repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python Environment
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install Testing Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run Automated Pytest Regression
+      run: |
+        pytest -v -s
