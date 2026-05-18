@@ -1,0 +1,2 @@
+text
+pytest==8.1
